@@ -471,6 +471,24 @@ jobs:
           done
           echo "SUSFS header/extern ensured"
 
+      - name: Normalize LLD version banner for MIUI Settings regex
+        run: |
+          set -euo pipefail
+          cd kernel
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('scripts/mkcompile_h')
+          t = p.read_text(encoding='utf-8')
+          old = "sed -e 's/(compatible with [^)]*)//' -e 's/[[:space:]]*$//')"
+          new = "sed -e 's/(compatible with [^)]*)//' -e 's/[[:space:]]*([^)]*)//g' -e 's/[[:space:]]*$//')"
+          if old in t:
+              p.write_text(t.replace(old, new), encoding='utf-8')
+              print('mkcompile_h: stripped parenthesized LLD URL')
+          else:
+              raise SystemExit('mkcompile_h LD_VERSION pattern not found')
+          PY
+          grep -n -A2 'LD_VERSION=' scripts/mkcompile_h
+
       - name: Build kernel
         run: |
           set -euo pipefail
