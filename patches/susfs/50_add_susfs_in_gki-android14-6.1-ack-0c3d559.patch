@@ -92,7 +92,7 @@ diff --git a/fs/exec.c b/fs/exec.c
 index 0149f828d..5b6a54cd7 100644
 --- a/fs/exec.c
 +++ b/fs/exec.c
-@@ -64,6 +64,9 @@
+@@ -64,4 +64,7 @@
  #include <linux/io_uring.h>
  #include <linux/syscall_user_dispatch.h>
  #include <linux/coredump.h>
@@ -100,8 +100,6 @@ index 0149f828d..5b6a54cd7 100644
 +#include <linux/susfs_def.h>
 +#endif
  
- #include <linux/uaccess.h>
- #include <asm/mmu_context.h>
 @@ -1879,6 +1882,23 @@ out_unmark:
  	return retval;
  }
@@ -638,7 +636,7 @@ diff --git a/fs/namespace.c b/fs/namespace.c
 index 57166cc7e..24176d5fd 100644
 --- a/fs/namespace.c
 +++ b/fs/namespace.c
-@@ -32,10 +32,20 @@
+@@ -32,11 +32,21 @@
  #include <linux/fs_context.h>
  #include <linux/shmem_fs.h>
  #include <linux/mnt_idmapping.h>
@@ -648,6 +646,7 @@ index 57166cc7e..24176d5fd 100644
  
  #include "pnode.h"
  #include "internal.h"
+ #include <trace/hooks/blk.h>
  
 +#ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 +extern bool susfs_is_current_ksu_domain(void);
@@ -1154,9 +1153,10 @@ diff --git a/fs/proc/base.c b/fs/proc/base.c
 index bf14f94df..bf662dc56 100644
 --- a/fs/proc/base.c
 +++ b/fs/proc/base.c
-@@ -100,6 +100,10 @@
+@@ -100,7 +100,11 @@
  #include <linux/cn_proc.h>
  #include <linux/cpufreq_times.h>
+ #include <linux/dma-buf.h>
  #include <trace/events/oom.h>
 +#if defined(CONFIG_KSU_SUSFS_SUS_MAP) || defined(CONFIG_KSU_SUSFS_OPEN_REDIRECT)
 +#include <linux/susfs_def.h>
