@@ -288,50 +288,16 @@ jobs:
             || { echo "::error::ACK HEAD $(git rev-parse HEAD) != pinned $ACK_COMMIT"; exit 1; }
           cd ..
 
-          # Pinned peridot defconfig: commit SHA + per-file sha256, no branch fallback.
-          rm -rf peridot-defconfig
-          mkdir peridot-defconfig
-          cd peridot-defconfig
-          git init -q
-          git remote add origin "$DEFCONFIG_REPO_URL"
-          DEF_OK=false
-          for i in 1 2 3; do
-            echo "defconfig fetch attempt $i/3 (commit ${DEFCONFIG_COMMIT})"
-            if git fetch --depth=1 origin "$DEFCONFIG_COMMIT"; then
-              DEF_OK=true
-              break
-            fi
-            [ "$i" = 3 ] || sleep $((i * 20))
-          done
-          [ "$DEF_OK" = true ] || { echo "::error::defconfig fetch by pinned SHA failed after 3 attempts"; exit 1; }
-          git -c advice.detachedHead=false checkout -q --detach FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "$DEFCONFIG_COMMIT" \
-            || { echo "::error::defconfig HEAD $(git rev-parse HEAD) != pinned $DEFCONFIG_COMMIT"; exit 1; }
-          printf '%s  %s\n' "$DEFCONFIG_GKI_SHA256" arch/arm64/configs/gki_defconfig | sha256sum -c -
-          printf '%s  %s\n' "$DEFCONFIG_VENDOR_SHA256" arch/arm64/configs/vendor/peridot_GKI.config | sha256sum -c -
-          printf '%s  %s\n' "$DEFCONFIG_EXRAWARN_SHA256" scripts/Makefile.extrawarn | sha256sum -c -
-
-          cd ..
-          mkdir -p kernel/arch/arm64/configs/vendor
-          cp peridot-defconfig/arch/arm64/configs/gki_defconfig \
-            kernel/arch/arm64/configs/gki_defconfig
-          cp peridot-defconfig/arch/arm64/configs/vendor/peridot_GKI.config \
-            kernel/arch/arm64/configs/vendor/peridot_GKI.config
-          cp peridot-defconfig/scripts/Makefile.extrawarn \
-            kernel/scripts/Makefile.extrawarn
-          echo 'KBUILD_CFLAGS += $(call cc-disable-warning, uninitialized-const-pointer)' \
-            >> kernel/scripts/Makefile.extrawarn
-          rm -rf peridot-defconfig
-          echo "ACK + peridot defconfig pinned (defconfig ${DEFCONFIG_COMMIT})"
+          # Verify the stock config captured from the official OS4.0.3 kernel.
+          cd "$GITHUB_WORKSPACE"
+          printf '%s  %s\n' "$STOCK_CONFIG_SHA256" "$STOCK_CONFIG" | sha256sum -c -
+          echo "ACK 6.1.157 pinned + stock config verified (${STOCK_CONFIG})."
 
       - name: Apply Droidspaces & Container Configs
         run: |
           set -euo pipefail
-          cd kernel
-          CONFIG_FILE="arch/arm64/configs/gki_defconfig"
-          if [ -f "arch/arm64/configs/vendor/peridot_GKI.config" ]; then
-            CONFIG_FILE="arch/arm64/configs/vendor/peridot_GKI.config"
-          fi
+          # 6.1.157 uses the captured stock config as base; keep its LTO_NONE.
+          CONFIG_FILE="$GITHUB_WORKSPACE/$STOCK_CONFIG"
           printf '%s\n' \
             CONFIG_SYSVIPC=y \
             CONFIG_PID_NS=y \
@@ -344,9 +310,6 @@ jobs:
             CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=y \
             CONFIG_TMPFS_POSIX_ACL=y \
             CONFIG_TMPFS_XATTR=y \
-            CONFIG_LTO=y \
-            CONFIG_LTO_CLANG=y \
-            CONFIG_LTO_CLANG_THIN=y \
             CONFIG_KALLSYMS=y \
             CONFIG_KALLSYMS_ALL=y \
             CONFIG_MACVLAN=y \
@@ -360,7 +323,6 @@ jobs:
             grep -q "^${cfg}" "$CONFIG_FILE" \
               || { echo "::error::${cfg} not staged in $CONFIG_FILE"; exit 1; }
           done
-          cd ..
           echo "Droidspaces container configs staged"
 
       - name: Apply kABI SYSVIPC patch (pinned commit + sha256, exact apply)
@@ -467,7 +429,7 @@ jobs:
           git -C kernel apply --check "$GITHUB_WORKSPACE/$HIDE_PATCH"
           git -C kernel apply "$GITHUB_WORKSPACE/$HIDE_PATCH"
           python3 scripts/ci/fix_task_mmu.py kernel/fs/proc/task_mmu.c
-          CONFIG_FILE="kernel/arch/arm64/configs/vendor/peridot_GKI.config"
+          CONFIG_FILE="$GITHUB_WORKSPACE/$STOCK_CONFIG"
           test -f "$CONFIG_FILE" || { echo "::error::$CONFIG_FILE missing"; exit 1; }
           cat configs/sukisu_susfs.config >> "$CONFIG_FILE"
           grep -q '^CONFIG_KSU=y' "$CONFIG_FILE" || { echo "::error::CONFIG_KSU not staged"; exit 1; }
@@ -478,8 +440,8 @@ jobs:
         run: |
           set -euo pipefail
           cd kernel
-          CFG=arch/arm64/configs/vendor/peridot_GKI.config
-          GKI=arch/arm64/configs/gki_defconfig
+          CFG="$GITHUB_WORKSPACE/$STOCK_CONFIG"
+          GKI="$GITHUB_WORKSPACE/$STOCK_CONFIG"
           test -f "$CFG"
           # Drop the vendor defconfig's old spoofed version/override symbols.
           for f in "$CFG" "$GKI"; do
@@ -539,10 +501,9 @@ jobs:
           fi
 
           cd kernel
-          make "${MAKE_FLAGS[@]}" gki_defconfig
-          if [ -f "arch/arm64/configs/vendor/peridot_GKI.config" ]; then
-            make "${MAKE_FLAGS[@]}" vendor/peridot_GKI.config
-          fi
+          mkdir -p out
+          cp "$GITHUB_WORKSPACE/$STOCK_CONFIG" out/.config
+          make "${MAKE_FLAGS[@]}" olddefconfig
           make "${MAKE_FLAGS[@]}" Image Image.gz dtbs
 
           # --- feature gates (unchanged) -------------------------------------
