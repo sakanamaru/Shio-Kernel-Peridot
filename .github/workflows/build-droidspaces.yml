@@ -20,7 +20,7 @@ name: Build Kernel - Peridot (SukiSU-Nova+SUSFS)
 # MANUAL REPO SETTINGS this workflow expects (documented in README):
 #   1. Environment `release` with required reviewers (for publish_release=true).
 #   2. "Immutable releases" enabled (Settings -> General -> Releases) plus a
-#      tag protection rule for `Flavenz-*`. The workflow only warns if the
+#      tag protection rule for `Shio-*`. The workflow only warns if the
 #      immutable-releases API says it is disabled, because it cannot enable it.
 #   3. Optional: `RELEASE_GPG_PRIVATE_KEY` (armored) + `RELEASE_GPG_PASSPHRASE`
 #      secrets to sign SHA256SUMS.txt. Without them the release explicitly
@@ -177,8 +177,8 @@ jobs:
           BUILD_DATE=$(date -u +%Y%m%d)
           REPO_SHORT=$(printf '%s' "$GITHUB_SHA" | cut -c1-7)
           ACK_SHORT=$(printf '%s' "$ACK_COMMIT" | cut -c1-12)
-          KERNEL_LOCALVERSION="-flv-${BUILD_DATE}-${FLAVOR}-g${ACK_SHORT}-${REPO_SHORT}"
-          RELEASE_TAG="Flavenz-${BUILD_DATE}-${FLAVOR}-${REPO_SHORT}-g${ACK_SHORT}-r${GITHUB_RUN_NUMBER}"
+          KERNEL_LOCALVERSION="-shio-${BUILD_DATE}-${FLAVOR}-g${ACK_SHORT}-${REPO_SHORT}"
+          RELEASE_TAG="Shio-${BUILD_DATE}-${FLAVOR}-${EXPECTED_KERNEL_SUBLEVEL}"
 
           IN=$(printf '%s' "${ROM_BUILD_DATE_INPUT:-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
           if [ -n "$IN" ]; then
@@ -581,7 +581,7 @@ jobs:
           fi
 
           {
-            echo "format: flavenz-kernel-provenance-v1"
+            echo "format: shio-kernel-provenance-v1"
             echo "release_tag: ${RELEASE_TAG}"
             echo "generated_utc: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
             echo "repository: ${GITHUB_REPOSITORY}"
@@ -609,11 +609,8 @@ jobs:
             echo "ack_repo: ${ACK_REPO_URL}"
             echo "ack_commit: ${ACK_COMMIT}"
             echo "ack_description: ${ACK_DESCRIPTION}"
-            echo "defconfig_repo: ${DEFCONFIG_REPO_URL}"
-            echo "defconfig_commit: ${DEFCONFIG_COMMIT}"
-            echo "defconfig_gki_sha256: ${DEFCONFIG_GKI_SHA256}"
-            echo "defconfig_vendor_sha256: ${DEFCONFIG_VENDOR_SHA256}"
-            echo "defconfig_extrawarn_sha256: ${DEFCONFIG_EXRAWARN_SHA256}"
+            echo "stock_config: ${STOCK_CONFIG}"
+            echo "stock_config_sha256: ${STOCK_CONFIG_SHA256}"
             echo "sukisu_repo: ${SUKISU_REPO_URL}"
             echo "sukisu_commit: ${SUKISU_COMMIT}"
             echo "sukisu_version: ${SUKISU_VERSION}"
@@ -653,7 +650,8 @@ jobs:
             echo "     (sha256 ${DROIDSPACES_PATCH_SHA256}, upstream commit ${DROIDSPACES_COMMIT})"
             echo "3) SukiSU-Nova (GPL-2.0): ${SUKISU_REPO_URL} at commit ${SUKISU_COMMIT}"
             echo "   plus setup.sh (sha256 ${SUKISU_SETUP_SHA256})"
-            echo "4) peridot defconfig (GPL-2.0): ${DEFCONFIG_REPO_URL} at commit ${DEFCONFIG_COMMIT}"
+            echo "4) Official OS4.0.3 stock kernel config (captured from device /proc/config.gz): ${STOCK_CONFIG}"
+            echo "   sha256 ${STOCK_CONFIG_SHA256}"
             echo "5) Build toolchain (LLVM/Clang, Apache-2.0 with LLVM exceptions):"
             echo "   ${NEUTRON_CLANG_URL} (sha256 ${NEUTRON_CLANG_SHA256})"
             echo ""
@@ -699,7 +697,7 @@ jobs:
             '## AnyKernel setup' \
             '# begin properties' \
             "properties() { '" \
-            "kernel.string=Flavenz Kernel (${FLAVOR}) by ZxAlif-ID" \
+            "kernel.string=Shio Kernel for Redmi Turbo 3 OS4 (6.1.157)" \
             'do.devicecheck=1' \
             'do.modules=0' \
             'do.systemless=1' \
@@ -721,8 +719,8 @@ jobs:
             'ui_print " ";' \
             'ui_print "+================================================+";' \
             'ui_print "|                                                |";' \
-            'ui_print "|   FLAVENZ KERNEL  //  POCO F6  //  Peridot    |";' \
-            'ui_print "|   by ZxAlif-ID   //  ACK 6.1  //  SM8635     |";' \
+            'ui_print "|   SHIO KERNEL  //  REDMI TURBO 3  //  PERIDOT    |";' \
+            'ui_print "|   ACK 6.1.157  //  SukiSU-Nova  //  SUSFS  |";' \
             'ui_print "|                                                |";' \
             'ui_print "+================================================+";' \
             "ui_print \"|   KSU  : ${SUKISU_VERSION}   SUSFS : ${SUSFS_VERSION}   Droidspaces   |\";" \
@@ -732,7 +730,7 @@ jobs:
             'ui_print "+================================================+";' \
             'ui_print " ";' \
             'split_boot;' \
-            'ui_print ">> Flashing Flavenz Kernel...";' \
+            'ui_print ">> Flashing Shio Kernel...";' \
             'flash_boot;' \
             'ui_print " ";' \
             'ui_print "[DONE] Flash selesai. Wipe Dalvik/Cache lalu reboot.";' \
@@ -883,7 +881,7 @@ jobs:
             || { echo "::error::PROVENANCE.txt differs between zip and artifact"; exit 1; }
           grep -q "^release_tag: ${RELEASE_TAG}$" PROVENANCE.txt \
             || { echo "::error::provenance release_tag does not match ${RELEASE_TAG}"; exit 1; }
-          grep -q '^format: flavenz-kernel-provenance-v1$' PROVENANCE.txt
+          grep -q '^format: shio-kernel-provenance-v1$' PROVENANCE.txt
 
           # LICENSE and source-offer must be inside the flashable zip (GPL).
           for entry in LICENSE anykernel.sh SOURCE-OFFER.txt Image; do
@@ -899,9 +897,9 @@ jobs:
             || { echo "::error::Image sha256 in zip (${IMAGE_FROM_ZIP_SHA}) != provenance (${PROV_IMAGE_SHA})"; exit 1; }
 
           # Repo source snapshot (our build scripts/patches/configs) as an asset.
-          SRC_TARBALL="Flavenz-Kernel-source-${REPO_SHORT}.tar.gz"
+          SRC_TARBALL="Shio-Kernel-source-${REPO_SHORT}.tar.gz"
           git -C "$GITHUB_WORKSPACE" archive --format=tar.gz \
-            --prefix="Flavenz-Kernel-${RELEASE_TAG}/" -o "$GITHUB_WORKSPACE/artifacts/${SRC_TARBALL}" HEAD
+            --prefix="Shio-Kernel-${RELEASE_TAG}/" -o "$GITHUB_WORKSPACE/artifacts/${SRC_TARBALL}" HEAD
 
           # Decide signing status up front. SIGNING.txt is written before the
           # checksums (so it is covered by SHA256SUMS.txt); a failed signature
@@ -992,7 +990,7 @@ jobs:
               IMMUTABLE_STATUS="enabled"
             else
               IMMUTABLE_STATUS="disabled"
-              echo "::warning::GitHub immutable releases are DISABLED for this repo. Enable Settings -> General -> Releases -> 'Enable immutable releases' and add a tag protection rule for Flavenz-*."
+              echo "::warning::GitHub immutable releases are DISABLED for this repo. Enable Settings -> General -> Releases -> 'Enable immutable releases' and add a tag protection rule for Shio-*."
             fi
           else
             echo "::warning::could not query immutable-releases API; verify the repo setting manually."
@@ -1025,7 +1023,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > release_body_template.md <<'RELEASE_BODY_EOF'
-          ## Flavenz Kernel for Redmi Turbo 3 / POCO F6 (`peridot`) — @TAG@
+          ## Shio Kernel for Redmi Turbo 3 / POCO F6 (`peridot`) — @TAG@
 
           @STATE_LINE@
 
@@ -1034,8 +1032,8 @@ jobs:
           | Release tag | `@TAG@` |
           | Channel | `@CHANNEL@` |
           | Repo commit | `@REPO_COMMIT@` |
-          | Kernel base | ACK `android14-6.1-lts` @ `@ACK_COMMIT@` (`@ACK_DESCRIPTION@`) |
-          | Defconfig | `Mohithash/kernel_xiaomi_sm8635` @ `@DEFCONFIG_COMMIT@` (sha256-pinned files) |
+          | Kernel base | ACK `android14-6.1` @ `@ACK_COMMIT@` (`@ACK_DESCRIPTION@`) |
+          | Stock config | `@STOCK_CONFIG@` (sha256 `@STOCK_CONFIG_SHA256@`, captured from official OS4.0.3 /proc/config.gz) |
           | Root | SukiSU-Nova builtin `@SUKISU_COMMIT@` (`@SUKISU_VERSION@`), setup.sh sha256 `@SUKISU_SETUP_SHA256@` |
           | Hiding | SUSFS `@SUSFS_VERSION@` (upstream `@SUSFS_UPSTREAM_COMMIT@`), exact-rebased patch sha256 `@SUSFS_PATCH_SHA256@` |
           | Toolchain | Neutron Clang 30062026, sha256 `@NEUTRON_SHA256@` (+ antman sha256 `@ANTMAN_SHA256@`) |
@@ -1064,8 +1062,8 @@ jobs:
 
           Kernel binaries are GPL-2.0. The flashable zip includes the GPL-2.0 text
           (`LICENSE`). Complete corresponding source = ACK `@ACK_COMMIT@` + this repo at
-          `@REPO_COMMIT@` + SukiSU-Ultra `@SUKISU_COMMIT@` + peridot defconfig
-          `@DEFCONFIG_COMMIT@` + the patches listed in `PROVENANCE.txt`.
+          `@REPO_COMMIT@` + SukiSU-Nova `@SUKISU_COMMIT@` + stock config
+          `@STOCK_CONFIG@` (sha256 `@STOCK_CONFIG_SHA256@`) + the patches listed in `PROVENANCE.txt`.
           Details and the written offer are in `SOURCE-OFFER.txt`.
 
           ### Flashing — read this first
@@ -1127,7 +1125,8 @@ jobs:
               "REPO_COMMIT": os.environ["GITHUB_SHA"],
               "ACK_COMMIT": os.environ["ACK_COMMIT"],
               "ACK_DESCRIPTION": os.environ["ACK_DESCRIPTION"],
-              "DEFCONFIG_COMMIT": os.environ["DEFCONFIG_COMMIT"],
+              "STOCK_CONFIG": os.environ["STOCK_CONFIG"],
+              "STOCK_CONFIG_SHA256": os.environ["STOCK_CONFIG_SHA256"],
               "SUKISU_COMMIT": os.environ["SUKISU_COMMIT"],
               "SUKISU_VERSION": os.environ["SUKISU_VERSION"],
               "SUKISU_SETUP_SHA256": os.environ["SUKISU_SETUP_SHA256"],
@@ -1197,7 +1196,7 @@ jobs:
           FLAGS=(
             -R "$GITHUB_REPOSITORY"
             --target "$GITHUB_SHA"
-            --title "Flavenz Kernel Peridot — ${RELEASE_TAG}"
+            --title "Shio Kernel — Redmi Turbo 3 / POCO F6 (peridot)"
             --notes-file "$GITHUB_WORKSPACE/release_body.md"
           )
           if [ "$PUBLISH" != "true" ]; then
@@ -1268,7 +1267,7 @@ jobs:
         run: |
           set -euo pipefail
           {
-            echo "### Flavenz release ${RELEASE_TAG}"
+            echo "### Shio release ${RELEASE_TAG}"
             echo ""
             echo "- Draft: $([ "$PUBLISH" != "true" ] && echo yes || echo no)"
             echo "- Prerelease: $([ "$CHANNEL" = exp ] && echo yes || echo no)"

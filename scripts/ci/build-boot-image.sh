@@ -158,10 +158,10 @@ verify_image() {
   echo "$VER" | grep -q '^Linux version 6\.1\.138' \
     || fail "uname Image bukan base GKI 6.1.138: '${VER}'"
   # Version honesty (2026-11-07): CI builds carry an explicit, traceable
-  # LOCALVERSION ("-flavenz-<date>-<flavor>-g<ack>-<repo>"), never the vendor's
+  # LOCALVERSION ("-shio-<date>-<flavor>-g<ack>-<repo>"), never the vendor's
   # spoofed "-android14-11-ga3b9c44908dd-ab13320413" or a GMS uname override.
-  echo "$VER" | grep -q -- '-flavenz-' \
-    || fail "uname Image tidak membawa LOCALVERSION jujur '-flavenz-...': '${VER}' (build lama/spoof?)"
+  echo "$VER" | grep -q -- '-shio-' \
+    || fail "uname Image tidak membawa LOCALVERSION jujur '-shio-...': '${VER}' (build lama/spoof?)"
   if echo "$VER" | grep -q '6\.1\.118-android14-11-ga3b9c44908dd-ab13320413'; then
     fail "uname Image masih memakai string spoof lama (UNAME_OVERRIDE/GMS): '${VER}'"
   fi

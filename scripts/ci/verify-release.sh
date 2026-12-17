@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # scripts/ci/verify-release.sh
-# Verify a directory of Flavenz kernel release assets BEFORE upload (local
+# Verify a directory of Shio kernel release assets BEFORE upload (local
 # pre-flight) and AFTER upload (downloaded assets).
 #
 # Usage:  scripts/ci/verify-release.sh <asset-dir>
@@ -79,7 +79,7 @@ rm -f "$COVERED"
 info "all assets covered by SHA256SUMS.txt"
 
 # --- provenance manifest values ---------------------------------------------
-grep -q '^format: flavenz-kernel-provenance-v1$' PROVENANCE.txt || fail "unexpected provenance format"
+grep -q '^format: shio-kernel-provenance-v1$' PROVENANCE.txt || fail "unexpected provenance format"
 REL_TAG=$(grep '^release_tag: ' PROVENANCE.txt | awk '{print $2}')
 REPO_COMMIT=$(grep '^repo_commit: ' PROVENANCE.txt | awk '{print $2}')
 PROV_IMAGE_SHA=$(grep '^image_sha256: ' PROVENANCE.txt | awk '{print $2}')

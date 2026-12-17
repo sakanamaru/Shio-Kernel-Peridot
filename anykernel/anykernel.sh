@@ -11,7 +11,7 @@
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=Flavenz Kernel by ZxAlif-ID
+kernel.string=Shio Kernel for Redmi Turbo 3 OS4 (6.1.157)
 do.devicecheck=1
 do.modules=0
 do.systemless=1
@@ -35,7 +35,7 @@ no_magisk_check=1
 # import functions/variables and setup patching - see for reference (DO NOT REMOVE)
 . tools/ak3-core.sh
 
-ui_print "Flashing Flavenz Kernel..."
+ui_print "Flashing Shio Kernel..."
 
 # boot install
 if [ -L "/dev/block/bootdevice/by-name/init_boot_a" -o -L "/dev/block/by-name/init_boot_a" ]; then
