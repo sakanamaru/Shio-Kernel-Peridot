@@ -1,59 +1,187 @@
-# Shio Kernel for Redmi Turbo 3 / POCO F6 (peridot)
+<div align="center">
 
-**Redmi Turbo 3 / POCO F6 (peridot) · OS4 · Linux 6.1.157 · SukiSU-Nova + SUSFS**
+# Shio Kernel
 
-个人自编译定制内核，非官方。当前测试环境是 peridot 的 OS4.0.3.0.XNPCNXM。
+**for Redmi Turbo 3 / POCO F6 (peridot)**
 
-## 组成
+**OS4 · Linux 6.1.157 · SukiSU-Nova + SUSFS**
 
-- ACK `android14-6.1` @ `14047afecd8bfcb7685edf2d88bb65bbffa31f25`（6.1.157）
-- 官方 OS4.0.3 stock kernel config（`configs/peridot_6.1.157_stock.config`）
-- SukiSU-Nova builtin `4bec532dd447e2852aa8932afa768255350c103a`
-- SUSFS v2.3.0（patch 已按 6.1.157 对齐）
-- Droidspaces 容器/kABI-safe 配置
-- 不含 KPM
+[![License](https://img.shields.io/badge/License-GPL--2.0-blue.svg)](LICENSE)
+[![Kernel](https://img.shields.io/badge/Kernel-6.1.157-0b7285.svg)](https://android.googlesource.com/kernel/common)
+[![Root](https://img.shields.io/badge/Root-SukiSU--Nova-6f42c1.svg)](https://github.com/SukiSU-Nova/SukiSU-Nova)
+[![Releases](https://img.shields.io/github/v/release/sakanamaru/Shio-Kernel-Peridot?include_prereleases&label=Release)](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases)
 
-版本字符串后缀：`-shio-<date>-<flavor>-g<ack-short>-<repo-short>`。
-这是自编译定制构建，不是自研内核，也不是 SukiSU 官方内核。
+个人自编译定制内核，非官方。
+
+</div>
+
+---
+
+## 简介
+
+Shio Kernel 是为 **Redmi Turbo 3 / POCO F6（peridot）** 编译的 Android GKI 内核，当前基线为官方 **OS4.0.3.0.XNPCNXM** 的 Linux **6.1.157**。
+
+它基于 Android Common Kernel 源码，使用官方 OS4.0.3 stock kernel config，集成 **SukiSU-Nova builtin** 和 **SUSFS**，并保留适用于 peridot 的 **Droidspaces** kABI-safe 配置。
+
+> 这是“自编译定制构建”，不是自研内核，也不是 SukiSU 官方内核。
+
+## 特性
+
+- **ACK 6.1.157**：`android14-6.1` @ `14047afecd8b`
+- **SukiSU-Nova builtin**：`4bec532`，UAPI 6
+- **SUSFS v2.3.0**：隐藏路径 / 挂载 / 映射、uname / cmdline spoof、open redirect 等
+- **Droidspaces 配置**：MACVLAN、IPv6 NAT、USER_NS、SYSVIPC 等 kABI-safe 选项
+- **诚实的版本号**：`6.1.157-shio-<date>-<flavor>-g<ack>-<repo>`
+- **可追溯构建**：输入 commit + sha256 固定，CI 生成 `PROVENANCE.txt`
+- **GPL 合规**：zip 与 release 包含 `LICENSE`、`PROVENANCE.txt`、`SOURCE-OFFER.txt`
+
+不包含 KPM；不承诺性能、续航、温度、游戏帧率或任何超分功能。
+
+## 版本
+
+| 项目 | 值 |
+|---|---|
+| 设备 | Redmi Turbo 3 / POCO F6（`peridot`） |
+| Android | 17 / SDK 37 |
+| ROM 实测 | OS4.0.3.0.XNPCNXM |
+| Kernel | ACK 6.1.157 |
+| Root | SukiSU-Nova builtin `4bec532`（UAPI 6） |
+| SUSFS | v2.3.0 |
+| Release | [`Shio-20261217-ack-full-6.1.157`](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261217-ack-full-6.1.157) |
 
 ## 下载与校验
-
-Release tag：`Shio-20261217-ack-full-6.1.157`
-
-GitHub Releases：
 
 ```text
 https://github.com/sakanamaru/Shio-Kernel-Peridot/releases
 ```
 
-每个 release 附 `SHA256SUMS.txt`、`PROVENANCE.txt`、`SOURCE-OFFER.txt`。
-没有配置 GPG 时 release 会明确标注 `UNSIGNED`，不会伪装成已签名。
+每次 release 发布后会附带：
 
-## 刷入
+| 文件 | 用途 |
+|---|---|
+| `Peridot-Kernel-ACK-SukiSU-Nova-*.zip` | AnyKernel3 格式内核包（内核 + 许可证 + provenance） |
+| `SHA256SUMS.txt` | 全部资产的 SHA256 |
+| `PROVENANCE.txt` | 精确 commit、输入哈希、Image 哈希、CI run |
+| `SOURCE-OFFER.txt` | GPL-2.0 对应源码提供说明 |
+| `SIGNING.txt` | 签名状态 |
 
-当前 OS4 环境没有可用的 TWRP/OrangeFox；AnyKernel3 zip 不是一键安装包。
+校验：
 
-优先顺序：
+```bash
+sha256sum -c SHA256SUMS.txt
+```
 
-1. 备份 `boot` / `init_boot` / `vendor_boot` 到电脑并校验；
-2. 用与当前 ROM 匹配的 stock boot 重打包；
-3. 先 `fastboot boot` 临时测试；
-4. 确认 root、模块、Wi-Fi、相机、充电正常后再永久写 boot；
-5. 回滚：`fastboot flash boot <stock_boot.img>`。
+没有配置 GPG 时，release 会明确标记 `UNSIGNED`，不会伪装成已签名。`SHA256SUMS.txt` 只证明传输完整性，不等于作者签名。
 
-注意：
+## 兼容范围
 
-- boot 镜像未签名、无完整 AVB footer；刷后可能无法通过 Play Integrity；
-- 不要重新上锁 bootloader；
-- 如果之前用 LKM 方式 root 过，先恢复 stock `init_boot`。
+- **已测试**：Redmi Turbo 3 / peridot，OS4.0.3.0.XNPCNXM，boot_a。
+- **理论上**：同机型、同内核底座（Linux 6.1.157 / OS4.0.3 系列）的官方包或移植包可能可用。
+- **未测试**：其他 ROM、其他 Android 版本、其他机型；实际效果请自行测试。
+- 刷机前请确认当前 ROM 的 stock `boot.img` 与内核版本匹配。
 
-## 来源与 credits
+## 刷入方式
 
-- Android Common Kernel / Linux
-- SukiSU-Nova：<https://github.com/SukiSU-Nova/SukiSU-Nova>
-- SUSFS：<https://github.com/ShirkNeko/susfs4ksu>
-- Droidspaces：<https://github.com/ravindu644/Droidspaces-OSS>
-- AnyKernel3：<https://github.com/osm0sis/AnyKernel3>
-- 构建流程/打包脚手架受到早期 Flavenz-Kernel-Peridot 工作的启发；当前 6.1.157 内核源码与配置不来自 Flavenz 旧内核。
+> 当前 peridot OS4 环境没有可用的 TWRP / OrangeFox / NEBULA。  
+> 本项目的 release **不附带 boot 镜像**；需要自行用当前 ROM 的 stock boot 重打包。
 
-GPL-2.0。详细源码位置见 release 的 `SOURCE-OFFER.txt` / `PROVENANCE.txt`。
+推荐流程：
+
+1. **备份到电脑**，不是只放 `/sdcard`：
+
+   ```bash
+   adb shell su -c 'dd if=/dev/block/by-name/boot_a of=/sdcard/boot_a.img bs=4M'
+   adb shell su -c 'dd if=/dev/block/by-name/init_boot_a of=/sdcard/init_boot_a.img bs=4M'
+   adb shell su -c 'dd if=/dev/block/by-name/vendor_boot_a of=/sdcard/vendor_boot_a.img bs=4M'
+   adb pull /sdcard/boot_a.img
+   adb pull /sdcard/init_boot_a.img
+   adb pull /sdcard/vendor_boot_a.img
+   ```
+
+2. 用 `magiskboot` 以当前 ROM stock boot 为底，替换本内核 `Image` 并重新打包。
+3. 先临时启动测试，不写分区：
+
+   ```bash
+   fastboot boot boot_shio.img
+   ```
+
+4. 确认能开机，且 root / Wi-Fi / 相机 / 充电 / vendor 模块正常后，再永久写入当前机型的 boot 分区。
+
+5. 回滚：
+
+   ```bash
+   fastboot flash boot stock_boot.img
+   ```
+
+`fastboot flash boot` 会写当前活动槽；回滚时必须写回与原 ROM 匹配的 stock boot。`fastboot boot` 只是临时启动，不是回滚。
+
+### 注意事项
+
+- boot 镜像未签名、无完整 AVB footer；
+- 解锁 bootloader 后 verified boot 会显示 orange，Play Integrity / 银行 / 支付 / 部分游戏可能拒绝；
+- 不要重新上锁 bootloader，除非你已经恢复完全官方签名系统；
+- 如果之前用 LKM 方式 root 过，先恢复 stock `init_boot`；
+- 刷后 `dm-verity` / Play Integrity 可能不通过，这是解锁 + 自定义内核的现实限制，不是内核 bug。
+
+## 验证
+
+```bash
+adb shell uname -a
+adb shell su -c 'zcat /proc/config.gz | grep -E "CONFIG_LOCALVERSION|CONFIG_KSU|CONFIG_KSU_SUSFS"'
+adb shell su -c 'ksud --version'
+adb shell su -c 'lsmod | wc -l'
+adb shell getenforce
+```
+
+预期：
+
+```text
+6.1.157-shio-...-g14047afecd8b-...
+CONFIG_KSU=y
+CONFIG_KSU_SUSFS=y
+Enforcing
+```
+
+## 构建与可追溯
+
+- 源码：ACK `android14-6.1` @ `14047afecd8bfcb7685edf2d88bb65bbffa31f25`（6.1.157）
+- 配置：`configs/peridot_6.1.157_stock.config`（从官方 OS4.0.3 `/proc/config.gz` 捕获）
+- SukiSU-Nova：`4bec532` builtin
+- SUSFS：v2.3.0，patch 针对 6.1.157 重新对齐
+- Droidspaces kABI patch：`cea978d5...`
+- 所有输入 commit + sha256 固定在 [`configs/pins.env`](configs/pins.env)
+- GitHub Actions 构建：`.github/workflows/build-droidspaces.yml`
+
+构建相关安全策略：
+
+- 不生产永远公开的“同名自动覆盖” release；release 默认 draft；
+- 不删除、不重建 tag；
+- 构建输入不使用浮动分支；
+- 发布资产包含完整 provenance 与 GPL source offer。
+
+## 已知限制
+
+- **KPM 未启用**：peridot + OS4 上 KPM 镜像无法启动，因此不提供 KPM flavor；
+- **SUSFS 不能隐藏 root 管理器包名**；银行/游戏/反作弊有自己的风控；
+- **Play Integrity 可能不过**：见“刷入方式 → 注意事项”；
+- **vendor/ODM 仍是 Android 14 底座**：这是 ROM 现状，不是内核提供的；
+- **MIUI 设置“内核版本”显示**：使用 Neutron clang 时，原始 LLD 版本字符串含多个括号组，MIUI 正则可能无法解析；当前 Shio 构建已把 LLD 版本规范化为 `Neutron LLD 23.0.0`，并已在本机验证 `/proc/version` 能被 Settings 正则匹配。
+
+## Credits
+
+- **Linux / Android Common Kernel**：内核基础
+- **SukiSU-Nova**：<https://github.com/SukiSU-Nova/SukiSU-Nova>
+- **SUSFS**：<https://github.com/ShirkNeko/susfs4ksu>
+- **Droidspaces**：<https://github.com/ravindu644/Droidspaces-OSS>
+- **AnyKernel3**：<https://github.com/osm0sis/AnyKernel3>
+- 构建流程和打包脚手架受到早期 **Flavenz-Kernel-Peridot / ZxAlif-ID** 工作的启发；当前 6.1.157 内核源码、配置和补丁来源见 `PROVENANCE.txt`，不再使用 Flavenz 旧内核源码。
+
+## License
+
+GPL-2.0。内核及相关源码遵循各自许可证；`AnyKernel3` 保留其原始许可证与 credits。
+
+## Disclaimer
+
+> 个人、非官方、AS-IS，无任何担保。  
+> 刷机、解锁 bootloader、root 均有风险，可能导致变砖、数据丢失、账号或银行/支付/游戏风控。  
+> 刷机前务必自行备份并确认能回滚；使用本项目的后果由使用者自负。
