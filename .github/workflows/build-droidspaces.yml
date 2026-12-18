@@ -62,6 +62,10 @@ on:
           - not-boot-tested
           - boot-tested
         default: not-boot-tested
+      boot_tested_image_sha256:
+        description: "REQUIRED when boot_test_status=boot-tested: exact SHA256 of the Image binary tested on device. Release pre-flight requires it to equal PROVENANCE.txt image_sha256."
+        required: false
+        default: ""
       autofdo_profile_url:
         description: "OPTIONAL AutoFDO profile (kernel.afdo). Empty = normal proven build path. Requires autofdo_profile_sha256 when set."
         required: false
@@ -178,7 +182,7 @@ jobs:
           REPO_SHORT=$(printf '%s' "$GITHUB_SHA" | cut -c1-7)
           ACK_SHORT=$(printf '%s' "$ACK_COMMIT" | cut -c1-12)
           KERNEL_LOCALVERSION="-shio-${BUILD_DATE}-${FLAVOR}-g${ACK_SHORT}-${REPO_SHORT}"
-          RELEASE_TAG="Shio-${BUILD_DATE}-${FLAVOR}-${EXPECTED_KERNEL_SUBLEVEL}"
+          RELEASE_TAG="Shio-${BUILD_DATE}-${FLAVOR}-${EXPECTED_KERNEL_SUBLEVEL}-g${REPO_SHORT}-r${GITHUB_RUN_NUMBER}"
 
           IN=$(printf '%s' "${ROM_BUILD_DATE_INPUT:-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
           if [ -n "$IN" ]; then
@@ -347,10 +351,8 @@ jobs:
           printf '%s  %s\n' "$AUTOFDO_PATCH_SHA256" "$AUTOFDO_PATCH" | sha256sum -c -
           git -C kernel apply --check "$GITHUB_WORKSPACE/$AUTOFDO_PATCH"
           git -C kernel apply "$GITHUB_WORKSPACE/$AUTOFDO_PATCH"
-          CONFIG_FILE="kernel/arch/arm64/configs/gki_defconfig"
-          if [ -f "kernel/arch/arm64/configs/vendor/peridot_GKI.config" ]; then
-            CONFIG_FILE="kernel/arch/arm64/configs/vendor/peridot_GKI.config"
-          fi
+          CONFIG_FILE="$GITHUB_WORKSPACE/$STOCK_CONFIG"
+          test -f "$CONFIG_FILE" || { echo "::error::stock config ${STOCK_CONFIG} missing for AutoFDO"; exit 1; }
           grep -q '^CONFIG_AUTOFDO_CLANG' "$CONFIG_FILE" \
             || echo 'CONFIG_AUTOFDO_CLANG=y' >> "$CONFIG_FILE"
           echo "AUTOFDO_PROFILE_MODE=true" >> "$GITHUB_ENV"
@@ -522,6 +524,11 @@ jobs:
           mkdir -p out
           cp "$GITHUB_WORKSPACE/$STOCK_CONFIG" out/.config
           make "${MAKE_FLAGS[@]}" olddefconfig
+          if [ "${AUTOFDO_PROFILE_MODE:-}" = "true" ]; then
+            grep -q '^CONFIG_AUTOFDO_CLANG=y' out/.config \
+              || { echo "::error::AutoFDO requested but CONFIG_AUTOFDO_CLANG=y missing after olddefconfig"; exit 1; }
+            echo "AutoFDO final config verified: CONFIG_AUTOFDO_CLANG=y"
+          fi
           make "${MAKE_FLAGS[@]}" Image Image.gz dtbs
 
           # --- feature gates (unchanged) -------------------------------------
@@ -822,6 +829,7 @@ jobs:
       REPO_SHORT: ${{ needs.build.outputs.repo_short }}
       ACK_SHORT: ${{ needs.build.outputs.ack_short }}
       BOOT_TEST_STATUS: ${{ needs.build.outputs.boot_test_status }}
+      BOOT_TESTED_IMAGE_SHA256: ${{ github.event.inputs.boot_tested_image_sha256 }}
       KERNEL_RELEASE: ${{ needs.build.outputs.kernel_release }}
       BUILD_TIMESTAMP: ${{ needs.build.outputs.build_timestamp }}
       BUILD_TIMESTAMP_SOURCE: ${{ needs.build.outputs.timestamp_source }}
@@ -1025,6 +1033,22 @@ jobs:
             if [ "$PROT" = "unknown" ]; then
               echo "::warning::could not verify protection rules for environment 'release'; confirm required reviewers manually."
             fi
+          fi
+
+          # 3b) A boot-tested claim must be bound to the exact Image binary.
+          PROVENANCE_IMAGE_SHA=$(grep '^image_sha256: ' artifacts/PROVENANCE.txt | awk '{print $2}')
+          [ -n "$PROVENANCE_IMAGE_SHA" ] || { echo "::error::artifacts/PROVENANCE.txt missing image_sha256"; exit 1; }
+          TESTED_SHA=$(printf '%s' "${BOOT_TESTED_IMAGE_SHA256:-}" | tr '[:upper:]' '[:lower:]')
+          if [ "$BOOT_TEST_STATUS" = "boot-tested" ]; then
+            printf '%s' "$TESTED_SHA" | grep -Eq '^[0-9a-f]{64}$' \
+              || { echo "::error::boot_tested_image_sha256 is required (64 lowercase hex) when boot_test_status=boot-tested"; exit 1; }
+            [ "$TESTED_SHA" = "$PROVENANCE_IMAGE_SHA" ] \
+              || { echo "::error::boot-tested Image mismatch: input ${TESTED_SHA} != provenance ${PROVENANCE_IMAGE_SHA}"; exit 1; }
+            echo "Boot-test binding OK: Image sha256 ${PROVENANCE_IMAGE_SHA}"
+          fi
+          if [ "$CHANNEL" = "stable" ] && [ "$PUBLISH" = "true" ]; then
+            [ "$BOOT_TEST_STATUS" = "boot-tested" ] && [ "$TESTED_SHA" = "$PROVENANCE_IMAGE_SHA" ] \
+              || { echo "::error::STABLE publish requires boot-tested + matching boot_tested_image_sha256"; exit 1; }
           fi
 
           # 4) Honest channel rules.
@@ -1255,30 +1279,34 @@ jobs:
 
           echo "=== asset digests (server-side) ==="
           cd artifacts
+          # Server asset set must exactly equal the local prepared asset set.
           gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets?per_page=100" \
-            --jq '.[] | [.name, (.digest // "null")] | @tsv' > /tmp/uploaded_assets.tsv
+            --jq '.[] | [.id,.name,(.digest // "null")] | @tsv' | sort -k2 > /tmp/uploaded_assets.tsv
           cat /tmp/uploaded_assets.tsv
-          MISSING=0
-          while IFS=$'\t' read -r name digest; do
-            if [ ! -f "$name" ]; then
-              echo "::error::asset ${name} missing locally"; MISSING=1; continue
-            fi
+          cut -f2 /tmp/uploaded_assets.tsv | sort > /tmp/uploaded_names.txt
+          find . -maxdepth 1 -type f -printf '%f\n' | sort > /tmp/local_names.txt
+          if ! diff -u /tmp/local_names.txt /tmp/uploaded_names.txt; then
+            echo "::error::server asset set differs from prepared local asset set (left=local, right=server)"
+            exit 1
+          fi
+          mkdir -p /tmp/asset_download
+          while IFS=$'\t' read -r asset_id name digest; do
+            [ -n "$asset_id" ] && [ -n "$name" ] || { echo "::error::malformed server asset row"; exit 1; }
+            [ -f "$name" ] || { echo "::error::local asset ${name} missing after set check"; exit 1; }
             expected="sha256:$(sha256sum "$name" | cut -d' ' -f1)"
             if [ "$digest" = "null" ]; then
-              echo "::warning::server did not report a digest for ${name}; will verify by download"
-            elif [ "$digest" != "$expected" ]; then
-              echo "::error::server digest mismatch for ${name}: ${digest} != ${expected}"; MISSING=1
+              echo "server digest null for ${name}; downloading release asset id ${asset_id} for verification"
+              rm -f "/tmp/asset_download/${name}"
+              gh api -H "Accept: application/octet-stream" "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}" > "/tmp/asset_download/${name}"
+              actual="sha256:$(sha256sum "/tmp/asset_download/${name}" | cut -d' ' -f1)"
+              [ "$actual" = "$expected" ] || { echo "::error::downloaded asset hash mismatch for ${name}: ${actual} != ${expected}"; exit 1; }
+            else
+              [ "$digest" = "$expected" ] || { echo "::error::server digest mismatch for ${name}: ${digest} != ${expected}"; exit 1; }
             fi
           done < /tmp/uploaded_assets.tsv
-          [ "$MISSING" = 0 ] || exit 1
-
-          # Fallback full verification by download (also covers digest=null).
-          if grep -q $'\tnull$' /tmp/uploaded_assets.tsv; then
-            echo "::warning::server digest null: draft download fallback skipped; local verification follows"
-          fi
-
+          cd ..
           # Re-verify the local asset set one last time.
-          bash "$GITHUB_WORKSPACE/scripts/ci/verify-release.sh" "$PWD"
+          bash "$GITHUB_WORKSPACE/scripts/ci/verify-release.sh" "$PWD/artifacts"
           echo "=== release assets verified ==="
 
       - name: Publish summary

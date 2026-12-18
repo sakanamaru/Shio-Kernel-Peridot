@@ -90,41 +90,38 @@ sha256sum -c SHA256SUMS.txt
 
 推荐流程：
 
-1. **备份到电脑**，不是只放 `/sdcard`：
+1. **备份到电脑**，不是只放 `/sdcard`。先检测当前活动槽，A/B 槽都按实际槽位备份：
 
    ```bash
-   adb shell su -c 'dd if=/dev/block/by-name/boot_a of=/sdcard/boot_a.img bs=4M'
-   adb shell su -c 'dd if=/dev/block/by-name/init_boot_a of=/sdcard/init_boot_a.img bs=4M'
-   adb shell su -c 'dd if=/dev/block/by-name/vendor_boot_a of=/sdcard/vendor_boot_a.img bs=4M'
-   adb pull /sdcard/boot_a.img
-   adb pull /sdcard/init_boot_a.img
-   adb pull /sdcard/vendor_boot_a.img
+   SLOT=$(adb shell getprop ro.boot.slot_suffix | tr -d '\r\n')
+   [ -n "$SLOT" ] || { echo "无法检测活动槽，停止"; exit 1; }
+   echo "当前活动槽：${SLOT}"
+
+   for part in boot init_boot vendor_boot; do
+     adb shell su -c "dd if=/dev/block/by-name/${part}${SLOT} of=/sdcard/${part}${SLOT}.img bs=4M"
+     adb pull "/sdcard/${part}${SLOT}.img" "./${part}${SLOT}.img"
+   done
    ```
 
-2. 用 `magiskboot` 以当前 ROM stock boot 为底，替换本内核 `Image` 并重新打包。
+   备份文件名会自动带上实际槽位后缀（例如 `boot_b.img`）。不要把 A 槽的备份当成 B 槽的备份。
+
+2. 用 `magiskboot` 以当前 ROM stock boot 为底，替换本内核 `Image` 并重新打包。pack 的 header/AVB 必须来自**当前 ROM 的 stock boot**。
+
 3. 先临时启动测试，不写分区：
 
    ```bash
    fastboot boot boot_shio.img
    ```
 
-4. 确认能开机，且 root / Wi-Fi / 相机 / 充电 / vendor 模块正常后，再永久写入当前机型的 boot 分区。
+4. 确认能开机，且 root / Wi-Fi / 相机 / 充电 / vendor 模块正常后，再永久写入**当前活动槽**的 boot 分区。不要写错槽或写入与当前 ROM 不匹配的 stock boot。
 
-5. 回滚：
+5. 回滚（使用第 1 步按活动槽备份的文件；下面 `${SLOT}` 仍是检测到的 `_a` / `_b`）：
 
    ```bash
-   fastboot flash boot stock_boot.img
+   fastboot flash "boot${SLOT}" "./boot${SLOT}.img"
    ```
 
-`fastboot flash boot` 会写当前活动槽；回滚时必须写回与原 ROM 匹配的 stock boot。`fastboot boot` 只是临时启动，不是回滚。
-
-### 注意事项
-
-- boot 镜像未签名、无完整 AVB footer；
-- 解锁 bootloader 后 verified boot 会显示 orange，Play Integrity / 银行 / 支付 / 部分游戏可能拒绝；
-- 不要重新上锁 bootloader，除非你已经恢复完全官方签名系统；
-- 如果之前用 LKM 方式 root 过，先恢复 stock `init_boot`；
-- 刷后 `dm-verity` / Play Integrity 可能不通过，这是解锁 + 自定义内核的现实限制，不是内核 bug。
+`fastboot flash boot` 会写当前活动槽；回滚时必须写回与原 ROM 匹配的 stock boot。`fastboot boot` 只是临时启动，不是回滚。双槽设备也可以在 fastboot 下用 `fastboot getvar current-slot` 再次确认当前槽位，但要以实际槽位对应的备份为准。
 
 ## 验证
 

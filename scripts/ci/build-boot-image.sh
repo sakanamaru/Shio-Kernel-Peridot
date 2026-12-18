@@ -33,6 +33,10 @@ set -euo pipefail
 # ---------------------------------------------------------------- paths & repo
 SCRIPT_PATH="${BASH_SOURCE[0]}"
 ROOT=$(cd "$(dirname "$SCRIPT_PATH")/../.." && pwd)
+# Single source of truth for the expected kernel version (never hard-code it).
+# shellcheck disable=SC1091
+. "$ROOT/configs/pins.env"
+: "${EXPECTED_KERNEL_SUBLEVEL:?configs/pins.env: EXPECTED_KERNEL_SUBLEVEL missing}"
 OUTDIR="${BOOT_OUTDIR:-$ROOT/dist}"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -155,8 +159,8 @@ verify_image() {
   # Banner uname via tr (portable, tanpa binutils strings)
   VER=$(tr -c '[:print:]' '\n' < "$img" | grep -m1 '^Linux version' || true)
   [ -n "$VER" ] || fail "banner 'Linux version' tidak ditemukan di Image"
-  echo "$VER" | grep -q '^Linux version 6\.1\.138' \
-    || fail "uname Image bukan base GKI 6.1.138: '${VER}'"
+  echo "$VER" | grep -qF "Linux version ${EXPECTED_KERNEL_SUBLEVEL}-" \
+    || fail "uname Image bukan base GKI ${EXPECTED_KERNEL_SUBLEVEL}: '${VER}'"
   # Version honesty (2026-11-07): CI builds carry an explicit, traceable
   # LOCALVERSION ("-shio-<date>-<flavor>-g<ack>-<repo>"), never the vendor's
   # spoofed "-android14-11-ga3b9c44908dd-ab13320413" or a GMS uname override.
@@ -166,7 +170,7 @@ verify_image() {
     fail "uname Image masih memakai string spoof lama (UNAME_OVERRIDE/GMS): '${VER}'"
   fi
   # Catatan: suffix commit ACK boleh berbeda dari stock — yang dipatok keras:
-  # sublevel 6.1.138 + honest LOCALVERSION di atas.
+  # sublevel ${EXPECTED_KERNEL_SUBLEVEL} + honest LOCALVERSION di atas.
   log "Image OK (${size} byte): ${VER}"
 }
 
