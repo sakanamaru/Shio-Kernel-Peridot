@@ -33,7 +33,7 @@ Shio Kernel 是为 **Redmi Turbo 3 / POCO F6（peridot）** 编译的 Android GK
 
 - **ACK 6.1.157**：`android14-6.1` @ `14047afecd8b`
 - **SukiSU-Nova builtin**：`4bec532`，UAPI 6
-- **SUSFS v2.3.0**：隐藏路径 / 挂载 / 映射、uname / cmdline spoof、open redirect 等
+- **SUSFS v2.3.0**：隐藏路径 / 挂载 / 映射、uname / cmdline spoof、open redirect 等；含本仓库的 inode 精确匹配与 readlink 返回值修复
 - **Droidspaces 配置**：MACVLAN、IPv6 NAT、USER_NS、SYSVIPC 等 kABI-safe 选项
 - **可追溯构建**：输入 commit + sha256 固定，CI 生成 `PROVENANCE.txt`
 - **GPL 合规**：zip 与 release 包含 `LICENSE`、`PROVENANCE.txt`、`SOURCE-OFFER.txt`
@@ -147,7 +147,7 @@ Enforcing
 - 源码：ACK `android14-6.1` @ `14047afecd8bfcb7685edf2d88bb65bbffa31f25`（6.1.157）
 - 配置：`configs/peridot_6.1.157_stock.config`（从官方 OS4.0.3 `/proc/config.gz` 捕获）
 - SukiSU-Nova：`4bec532` builtin
-- SUSFS：v2.3.0，patch 针对 6.1.157 重新对齐
+- SUSFS：v2.3.0，patch 针对 6.1.157 重新对齐，并含本仓库 inode 精确匹配 / readlink 语义修复
 - Droidspaces kABI patch：`cea978d5...`
 - 所有输入 commit + sha256 固定在 [`configs/pins.env`](configs/pins.env)
 - GitHub Actions 构建：`.github/workflows/build-droidspaces.yml`
