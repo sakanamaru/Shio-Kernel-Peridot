@@ -23,7 +23,11 @@ Shio Kernel 是为 **Redmi Turbo 3 / POCO F6（peridot）** 编译的 Android GK
 
 它基于 Android Common Kernel 源码，使用官方 OS4.0.3 stock kernel config，集成 **SukiSU-Nova builtin** 和 **SUSFS**，并保留适用于 peridot 的 **Droidspaces** kABI-safe 配置。
 
-> 这是“自编译定制构建”，不是自研内核，也不是 SukiSU 官方内核。
+## Disclaimer
+> 这是“自编译定制构建”
+> 个人、非官方、AS-IS，无任何担保。  
+> 刷机、解锁 bootloader、root 均有风险，可能导致变砖、数据丢失、账号或银行/支付/游戏风控。  
+> 刷机前务必自行备份并确认能回滚；使用本项目的后果由使用者自负。
 
 ## 特性
 
@@ -31,11 +35,10 @@ Shio Kernel 是为 **Redmi Turbo 3 / POCO F6（peridot）** 编译的 Android GK
 - **SukiSU-Nova builtin**：`4bec532`，UAPI 6
 - **SUSFS v2.3.0**：隐藏路径 / 挂载 / 映射、uname / cmdline spoof、open redirect 等
 - **Droidspaces 配置**：MACVLAN、IPv6 NAT、USER_NS、SYSVIPC 等 kABI-safe 选项
-- **诚实的版本号**：`6.1.157-shio-<date>-<flavor>-g<ack>-<repo>`
 - **可追溯构建**：输入 commit + sha256 固定，CI 生成 `PROVENANCE.txt`
 - **GPL 合规**：zip 与 release 包含 `LICENSE`、`PROVENANCE.txt`、`SOURCE-OFFER.txt`
 
-不包含 KPM；不承诺性能、续航、温度、游戏帧率或任何超分功能。
+不包含 KPM；不承诺性能或任何额外功能。
 
 ## 版本
 
@@ -163,7 +166,7 @@ Enforcing
 
 - **KPM 未启用**：peridot + OS4 上 KPM 镜像无法启动，因此不提供 KPM flavor；
 - **SUSFS 不能隐藏 root 管理器包名**；银行/游戏/反作弊有自己的风控；
-- **Play Integrity 可能不过**：见“刷入方式 → 注意事项”；
+- **Play Integrity 不过**：见“刷入方式 → 注意事项”；
 - **vendor/ODM 仍是 Android 14 底座**：这是 ROM 现状，不是内核提供的；
 - **MIUI 设置“内核版本”显示**：使用 Neutron clang 时，原始 LLD 版本字符串含多个括号组，MIUI 正则可能无法解析；当前 Shio 构建已把 LLD 版本规范化为 `Neutron LLD 23.0.0`，并已在本机验证 `/proc/version` 能被 Settings 正则匹配。
 
@@ -179,9 +182,3 @@ Enforcing
 ## License
 
 GPL-2.0。内核及相关源码遵循各自许可证；`AnyKernel3` 保留其原始许可证与 credits。
-
-## Disclaimer
-
-> 个人、非官方、AS-IS，无任何担保。  
-> 刷机、解锁 bootloader、root 均有风险，可能导致变砖、数据丢失、账号或银行/支付/游戏风控。  
-> 刷机前务必自行备份并确认能回滚；使用本项目的后果由使用者自负。
