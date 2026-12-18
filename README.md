@@ -50,7 +50,7 @@ Shio Kernel 是为 **Redmi Turbo 3 / POCO F6（peridot）** 编译的 Android GK
 | Kernel | ACK 6.1.157 |
 | Root | SukiSU-Nova builtin `4bec532`（UAPI 6） |
 | SUSFS | v2.3.0 |
-| Release | [`Shio-20261217-ack-full-6.1.157`](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261217-ack-full-6.1.157) |
+| Release | [`Shio-20261218-ack-full-6.1.157-g82d904c-r28`](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261218-ack-full-6.1.157-g82d904c-r28) |
 
 ## 下载与校验
 
