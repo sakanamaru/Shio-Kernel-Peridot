@@ -9,9 +9,11 @@
 [![License](https://img.shields.io/badge/License-GPL--2.0-blue.svg)](LICENSE)
 [![Kernel](https://img.shields.io/badge/Kernel-6.1.157-0b7285.svg)](https://android.googlesource.com/kernel/common)
 [![Root](https://img.shields.io/badge/Root-SukiSU--Nova-6f42c1.svg)](https://github.com/SukiSU-Nova/SukiSU-Nova)
-[![Releases](https://img.shields.io/github/v/release/sakanamaru/Shio-Kernel-Peridot?include_prereleases&label=Release)](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases)
+[![Releases](https://img.shields.io/github/v/release/sakanamaru/Shio-Kernel-Peridot?label=Release)](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases)
 
 个人自编译定制内核，非官方。
+
+[简体中文](README.md) | [English](README.en.md)
 
 </div>
 
@@ -175,6 +177,14 @@ Enforcing
 - **Droidspaces**：<https://github.com/ravindu644/Droidspaces-OSS>
 - **AnyKernel3**：<https://github.com/osm0sis/AnyKernel3>
 - 构建流程和打包脚手架受到早期 **Flavenz-Kernel-Peridot / ZxAlif-ID** 工作的启发；当前 6.1.157 内核源码、配置和补丁来源见 `PROVENANCE.txt`，不再使用 Flavenz 旧内核源码。
+
+## 社区与项目文档
+
+- [Contributing](CONTRIBUTING.md) — 英文贡献指南
+- [Security Policy](SECURITY.md) — 英文安全政策与私密漏洞报告
+- [Code of Conduct](CODE_OF_CONDUCT.md) — 英文行为准则
+- [License](LICENSE) — GPL-2.0 原文
+- [English README](README.en.md)
 
 ## License
 

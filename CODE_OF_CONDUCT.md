@@ -56,11 +56,15 @@ representing the community in public spaces.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leader responsible for enforcement through
-[GitHub private contact](https://github.com/ZxAlif-ID). All complaints will be
+reported privately to the project maintainer using GitHub's private reporting
+form at <https://github.com/sakanamaru/Shio-Kernel-Peridot/security/advisories/new>
+with a title beginning `Code of Conduct:`. You can also contact the maintainer
+through [their GitHub profile](https://github.com/sakanamaru). For urgent
+platform abuse, use GitHub's [abuse reporting](https://github.com/contact/report-abuse)
+or contact local emergency services where appropriate. All complaints will be
 reviewed and investigated promptly and fairly.
 
-All community leaders are obligated to respect the privacy and security of the
+All the project maintainer is obligated to respect the privacy and security of the
 reporter of any incident.
 
 ## Attribution
