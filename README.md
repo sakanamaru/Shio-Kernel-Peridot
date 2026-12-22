@@ -40,7 +40,7 @@ Shio Kernel 是为 **Redmi Turbo 3 / POCO F6（peridot）** 编译的 Android GK
 - **可追溯构建**：输入 commit + sha256 固定，CI 生成 `PROVENANCE.txt`
 - **GPL 合规**：zip 与 release 包含 `LICENSE`、`PROVENANCE.txt`、`SOURCE-OFFER.txt`
 
-不包含 KPM；不承诺性能或任何额外功能。
+默认发布版关闭 KPM。实验构建见下文。
 
 ## 版本
 
@@ -161,9 +161,23 @@ Enforcing
 - 构建输入不使用浮动分支；
 - 发布资产包含完整 provenance 与 GPL source offer。
 
+## KPM 实验构建
+
+在 Actions 的 `build-droidspaces.yml` 手动运行时勾选 `kpm_experiment`，使用
+`exp` 和 `not-boot-tested`。从该次运行下载 `Shio-KPM-test-*`，解压后执行
+`sha256sum -c SHA256SUMS.txt`。实验构建仅上传 Actions 工件，跳过 Release。
+
+- `Image.bridge` 只启用 Nova 的 `CONFIG_KPM=y`，用于验证桥接配置能否启动。
+- `Image.kpm` 由同一份 `Image.bridge` 加入独立校验的 Android ARM64 kpimg。
+  CI 检查启动分支、载荷代码及内存预留。每次补丁生成随机参数，以当次清单中的哈希识别镜像。
+
+两者均为裸内核，需要按上文用相同 ROM 的 stock boot 分别重打包。
+先验证默认版和 bridge，再测试 KPM。首次验证时保持 KPM 模块列表为空。
+记录每份 Image 的 SHA256、启动结果和管理器识别状态。CI 静态检查无法验证真机启动。
+
 ## 已知限制
 
-- **KPM 未启用**：peridot + OS4 上 KPM 镜像无法启动，因此不提供 KPM flavor；
+- 2026-10-27 的旧 KPM 工件只嵌入了 16 字节占位数据，启动分支越界。新版实验构建的真机兼容性待验证。
 - **SUSFS 不能隐藏 root 管理器包名**；银行/游戏/反作弊有自己的风控；
 - **Play Integrity 不过**：见“刷入方式 → 注意事项”；
 - **vendor/ODM 仍是 Android 14 底座**：这是 ROM 现状，不是内核提供的；

@@ -6,6 +6,13 @@ unique per run: `Flavenz-<YYYYMMDD>-<flavor>-<repo-short-sha>-g<ack-short-sha>-r
 See [Releases](https://github.com/sakanamaru/Flavenz-Kernel-SukiSU-Peridot/releases).
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+- Add an opt-in, artifact-only KPM comparison build. Pin standalone kptools-linux
+  and Android kpimg from SukiSU-Nova/SukiSU_patch at 1aaf4283e03b0a2861bf8db1e58624028db23a85
+  with SHA-256 checks in configs/pins.env. Reject invalid raw arm64 entry branches
+  and missing payload code as observed in the October 27 build.
+
 ## [2026-11-07] — P0 release-engineering / supply-chain / version-honesty hardening
 > No release was published for this change. All work is local/CI-code only.
 > The SELinux fix module is owned by a separate effort and was **not touched**.

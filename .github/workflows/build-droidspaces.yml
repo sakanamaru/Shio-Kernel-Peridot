@@ -30,6 +30,10 @@ name: Build Kernel - Peridot (SukiSU-Nova+SUSFS)
 on:
   workflow_dispatch:
     inputs:
+      kpm_experiment:
+        description: "Build experimental KPM bridge and patched raw Images (artifacts only)"
+        type: boolean
+        default: false
       trigger:
         description: "Trigger ACK Kernel Build (kept for backwards compatibility; unused)"
         required: false
@@ -79,7 +83,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: kernel-release-${{ github.repository }}
+  group: kernel-release-${{ github.repository }}-${{ inputs.kpm_experiment && 'kpm' || 'normal' }}
   cancel-in-progress: false
 
 jobs:
@@ -106,7 +110,7 @@ jobs:
       timestamp_source: ${{ steps.export.outputs.timestamp_source }}
     env:
       ARCH: arm64
-      FLAVOR: ${{ matrix.flavor }}
+      FLAVOR: ${{ inputs.kpm_experiment && 'kpm-test' || matrix.flavor }}
       KBUILD_BUILD_USER: "builder"
       KBUILD_BUILD_HOST: "sukisu-peridot-ci"
 
@@ -182,6 +186,12 @@ jobs:
           REPO_SHORT=$(printf '%s' "$GITHUB_SHA" | cut -c1-7)
           ACK_SHORT=$(printf '%s' "$ACK_COMMIT" | cut -c1-12)
           KERNEL_LOCALVERSION="-shio-${BUILD_DATE}-${FLAVOR}-g${ACK_SHORT}-${REPO_SHORT}"
+          if [[ "$FLAVOR" == kpm-test ]]; then
+            [[ "$BOOT_TEST_INPUT" == not-boot-tested && "$RELEASE_CHANNEL_INPUT" == exp ]] || {
+              echo "::error::KPM experiments require exp and not-boot-tested"
+              exit 1
+            }
+          fi
           RELEASE_TAG="Shio-${BUILD_DATE}-${FLAVOR}-${EXPECTED_KERNEL_SUBLEVEL}-g${REPO_SHORT}-r${GITHUB_RUN_NUMBER}"
 
           IN=$(printf '%s' "${ROM_BUILD_DATE_INPUT:-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
@@ -523,7 +533,18 @@ jobs:
           cd kernel
           mkdir -p out
           cp "$GITHUB_WORKSPACE/$STOCK_CONFIG" out/.config
+          if [[ "$FLAVOR" == kpm-test ]]; then
+            scripts/config --file out/.config --enable KPM
+          fi
           make "${MAKE_FLAGS[@]}" olddefconfig
+          if [[ "$FLAVOR" == kpm-test ]]; then
+            for flag in KPM KALLSYMS KALLSYMS_ALL; do
+              grep -qx "CONFIG_${flag}=y" out/.config || {
+                echo "::error::CONFIG_${flag} missing after olddefconfig"
+                exit 1
+              }
+            done
+          fi
           if [ "${AUTOFDO_PROFILE_MODE:-}" = "true" ]; then
             grep -q '^CONFIG_AUTOFDO_CLANG=y' out/.config \
               || { echo "::error::AutoFDO requested but CONFIG_AUTOFDO_CLANG=y missing after olddefconfig"; exit 1; }
@@ -655,7 +676,11 @@ jobs:
             echo "autofdo_mode: ${AUTOFDO_MODE}"
             echo "autofdo_patch_sha256: ${AUTOFDO_PATCH_SHA256}"
             echo "known_limitation: boot image is NOT built or attached by CI; see release notes."
-            echo "packaging: AnyKernel3 zip (recovery installer). No signing key is configured in the build job; release signing is optional and recorded in SIGNING.txt."
+            if [[ "$FLAVOR" == kpm-test ]]; then
+              echo "packaging: experimental unsigned raw arm64 Image"
+            else
+              echo "packaging: AnyKernel3 zip (recovery installer). No signing key is configured in the build job; release signing is optional and recorded in SIGNING.txt."
+            fi
           } > PROVENANCE.txt
 
           {
@@ -704,7 +729,48 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Exported: kernel_release=${KERNEL_RELEASE}"
 
+      - name: Prepare KPM comparison images
+        if: inputs.kpm_experiment
+        run: |
+          set -euo pipefail
+          mkdir -p kpm-test
+          cp kernel/out/arch/arm64/boot/Image kpm-test/Image.bridge
+          cp PROVENANCE.txt kpm-test/PROVENANCE.bridge.txt
+          cp LICENSE SOURCE-OFFER.txt kpm-test/
+          cp kernel/out/.config kpm-test/kernel.config
+          assets="https://raw.githubusercontent.com/SukiSU-Nova/SukiSU_patch/${KPM_ASSET_COMMIT}/kpm"
+          curl -fsSL --retry 3 "$assets/kptools-linux" -o "$RUNNER_TEMP/kptools"
+          curl -fsSL --retry 3 "$assets/kpimg" -o "$RUNNER_TEMP/kpimg"
+          printf '%s  %s\n' "$KPM_TOOL_SHA256" "$RUNNER_TEMP/kptools" \
+            "$KPM_PAYLOAD_SHA256" "$RUNNER_TEMP/kpimg" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/kptools"
+          "$RUNNER_TEMP/kptools" -p -i kpm-test/Image.bridge -k "$RUNNER_TEMP/kpimg" \
+            -s "$(openssl rand -hex 16)" -o kpm-test/Image.kpm
+          python3 scripts/ci/verify_kpm.py kpm-test/Image.bridge "$RUNNER_TEMP/kpimg" kpm-test/Image.kpm
+          cd kpm-test
+          printf '%s  Image.bridge\n' "$IMAGE_SHA256" | sha256sum -c -
+          sed -e "s/^image_sha256: .*/image_sha256: $(sha256sum Image.kpm | cut -d' ' -f1)/" \
+              -e "s/^image_size: .*/image_size: $(stat -c%s Image.kpm)/" \
+              PROVENANCE.bridge.txt > PROVENANCE.kpm.txt
+          {
+            echo "bridge_image_sha256: $IMAGE_SHA256"
+            echo "kpm_assets: $assets"
+            echo "kpm_tool_sha256: $KPM_TOOL_SHA256"
+            echo "kpimg_sha256: $KPM_PAYLOAD_SHA256"
+          } >> PROVENANCE.kpm.txt
+          sha256sum Image.* PROVENANCE.* kernel.config LICENSE SOURCE-OFFER.txt > SHA256SUMS.txt
+
+      - name: Upload experimental raw Images
+        if: inputs.kpm_experiment
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Shio-KPM-test-${{ github.sha }}
+          path: kpm-test/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Package AnyKernel3
+        if: ${{ !inputs.kpm_experiment }}
         id: package
         run: |
           set -euo pipefail
@@ -798,6 +864,7 @@ jobs:
           echo "AK3 zip: ${ZIPNAME} sha256=${ZIP_SHA256}"
 
       - name: Upload kernel release artifacts
+        if: ${{ !inputs.kpm_experiment }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Peridot-Kernel-${{ matrix.flavor }}-SukiSU-${{ steps.package.outputs.zipname }}
@@ -811,7 +878,7 @@ jobs:
   release:
     name: Prepare GitHub Release (draft by default)
     needs: [build]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    if: ${{ !cancelled() && !inputs.kpm_experiment && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -1143,7 +1210,7 @@ jobs:
 
           ### Known limitations
 
-          - KPM is not enabled (KernelPatch-patched images do not boot on peridot + ported OS4).
+          - KPM is disabled in release builds. Experimental Images are available only through manual Actions runs.
           - SUSFS cannot hide the manager package name; pair it with HMA etc.
           - Play Integrity / GMS behavior depends on the ported ROM itself.
           - Ported ROM vendor/ODM is an Android 14 base under an Android 17 system; issues
