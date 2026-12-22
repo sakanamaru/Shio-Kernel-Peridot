@@ -8,6 +8,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Restore original PAC entry instructions after patching. Reject any other
+  changes to the original kernel body. This fixes the observed netd FPAC panic
+  on the locally tested C2 variant of the December 22 experimental build.
+
 - Add an opt-in, artifact-only KPM comparison build. Pin standalone kptools-linux
   and Android kpimg from SukiSU-Nova/SukiSU_patch at 1aaf4283e03b0a2861bf8db1e58624028db23a85
   with SHA-256 checks in configs/pins.env. Reject invalid raw arm64 entry branches

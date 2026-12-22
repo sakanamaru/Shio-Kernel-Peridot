@@ -169,7 +169,8 @@ Enforcing
 
 - `Image.bridge` 只启用 Nova 的 `CONFIG_KPM=y`，用于验证桥接配置能否启动。
 - `Image.kpm` 由同一份 `Image.bridge` 加入独立校验的 Android ARM64 kpimg。
-  CI 检查启动分支、载荷代码及内存预留。每次补丁生成随机参数，以当次清单中的哈希识别镜像。
+  CI 恢复原内核的 PAC 签名指令，逐字节校验 64 字节启动头之后的原内核正文，
+  并检查启动分支、载荷代码及内存预留。每次补丁生成随机参数，以当次清单中的哈希识别镜像。
 
 两者均为裸内核，需要按上文用相同 ROM 的 stock boot 分别重打包。
 先验证默认版和 bridge，再测试 KPM。首次验证时保持 KPM 模块列表为空。
@@ -177,7 +178,13 @@ Enforcing
 
 ## 已知限制
 
-- 2026-10-27 的旧 KPM 工件只嵌入了 16 字节占位数据，启动分支越界。新版实验构建的真机兼容性待验证。
+- 2026-10-27 的旧 KPM 工件只嵌入了 16 字节占位数据，启动分支越界。
+- 2026-12-22 实测：原始 [639c35c 工件](https://github.com/sakanamaru/Shio-Kernel-Peridot/actions/runs/50974130906)
+  的 `Image.kpm` 会在 netd 初始化时触发 `tcp_init_sock+0x12c` FPAC panic，请勿直接使用。
+  将该工件恢复 10 条原始 PAC 指令后得到 C2，裸内核 SHA-256 为
+  `d55a5244b6afb93835522432e95bec9313fb6cb6701f2c19b35b602555bc1800`。
+  在 peridot OS4.0.3.0.XNPCNXM 临时启动成功，加载器版本及空列表查询通过。
+  第三方模块加载及长期稳定性待验证。新构建需按各自哈希重新验证。
 - **SUSFS 不能隐藏 root 管理器包名**；银行/游戏/反作弊有自己的风控；
 - **Play Integrity 不过**：见“刷入方式 → 注意事项”；
 - **vendor/ODM 仍是 Android 14 底座**：这是 ROM 现状，不是内核提供的；

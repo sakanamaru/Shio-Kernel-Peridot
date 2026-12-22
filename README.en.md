@@ -41,7 +41,7 @@ It is built from the Android Common Kernel using the official OS4.0.3 stock kern
 - **Traceable build**: fixed input commits and SHA256 hashes; CI generates `PROVENANCE.txt`
 - **GPL compliance**: the zip and release include `LICENSE`, `PROVENANCE.txt`, and `SOURCE-OFFER.txt`
 
-No KPM. No promises of performance or other extra features.
+KPM is opt-in through the artifact-only `kpm_experiment` workflow input.
 
 ## Version
 
@@ -172,7 +172,11 @@ Release policy:
 
 ## Known limitations
 
-- **KPM is not enabled**: KPM images do not boot on peridot + OS4, so no KPM flavor is provided.
+- **Experimental KPM**: The original `639c35c` KPM artifact caused an FPAC panic in
+  `tcp_init_sock`. Do not boot it directly. The locally corrected C2 Image with
+  the original PAC instructions restored booted on peridot OS4.0.3.0.XNPCNXM.
+  Loader queries passed with zero modules. See the Chinese README for the tested
+  hash. New builds and third-party modules require separate validation.
 - **SUSFS cannot hide the root manager package name**; banks, games, and anti-cheat systems have their own risk controls.
 - **Play Integrity fails**: see "Flashing → Notes".
 - **vendor/ODM remains an Android 14 base**: this is the state of the ROM, not something the kernel provides.

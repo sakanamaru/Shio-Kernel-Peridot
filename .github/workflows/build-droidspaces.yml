@@ -745,7 +745,9 @@ jobs:
             "$KPM_PAYLOAD_SHA256" "$RUNNER_TEMP/kpimg" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/kptools"
           "$RUNNER_TEMP/kptools" -p -i kpm-test/Image.bridge -k "$RUNNER_TEMP/kpimg" \
-            -s "$(openssl rand -hex 16)" -o kpm-test/Image.kpm
+            -s "$(openssl rand -hex 16)" -o "$RUNNER_TEMP/Image.unverified"
+          python3 scripts/ci/verify_kpm.py kpm-test/Image.bridge "$RUNNER_TEMP/kpimg" \
+            "$RUNNER_TEMP/Image.unverified" --preserve-pac kpm-test/Image.kpm
           python3 scripts/ci/verify_kpm.py kpm-test/Image.bridge "$RUNNER_TEMP/kpimg" kpm-test/Image.kpm
           cd kpm-test
           printf '%s  Image.bridge\n' "$IMAGE_SHA256" | sha256sum -c -

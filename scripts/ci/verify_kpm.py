@@ -36,6 +36,7 @@ def verify(base, payload, patched):
     check(embedded[:64] == payload[:64], "KP metadata mismatch")
     check(embedded[4096:] == payload[4096:], "incomplete or modified KP code")
     check(patched[8:16] == base[8:16], "arm64 text offset changed")
+    check(patched[64:len(base)] == base[64:], "kernel body differs from bridge Image")
     size = struct.unpack_from("<Q", patched, 16)[0]
     original = struct.unpack_from("<Q", base, 16)[0]
     check(size >= max(original, len(patched)) + len(payload),
@@ -43,12 +44,44 @@ def verify(base, payload, patched):
     print(f"Verified arm64 branch {target:#x}, KP bytes {len(payload)}, image_size {size:#x}")
 
 
+def preserve_pac(base, patched):
+    """Restore PACIASP/PACIBSP hints removed by the pinned tool, fail on other edits."""
+    check(len(patched) > len(base), "missing appended payload")
+    result = bytearray(patched)
+    restored = 0
+    for offset in range(64, len(base), 4096):
+        end = min(offset + 4096, len(base))
+        if base[offset:end] == patched[offset:end]:
+            continue
+        for pos in range(offset, end, 4):
+            original = base[pos:pos + 4]
+            current = patched[pos:pos + 4]
+            if original == current:
+                continue
+            check(original in (bytes.fromhex("3f2303d5"), bytes.fromhex("7f2303d5"))
+                  and current == bytes.fromhex("1f2003d5"),
+                  f"unexpected kernel modification at {pos:#x}")
+            result[pos:pos + 4] = original
+            restored += 1
+    print(f"Restored {restored} original PAC entry instructions")
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preserve-pac", type=Path, metavar="OUTPUT",
+                        help="write verified Image with original PAC instructions")
     for name in ("base", "payload", "patched"):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
     try:
-        verify(args.base.read_bytes(), args.payload.read_bytes(), args.patched.read_bytes())
+        base = args.base.read_bytes()
+        patched = args.patched.read_bytes()
+        if args.preserve_pac:
+            patched = preserve_pac(base, patched)
+        verify(base, args.payload.read_bytes(), patched)
+        if args.preserve_pac:
+            with args.preserve_pac.open("xb") as output:
+                output.write(patched)
     except ValueError as error:
         parser.error(str(error))
