@@ -183,7 +183,9 @@ Enforcing
   的 `Image.kpm` 会在 netd 初始化时触发 `tcp_init_sock+0x12c` FPAC panic，请勿直接使用。
   将该工件恢复 10 条原始 PAC 指令后得到 C2，裸内核 SHA-256 为
   `d55a5244b6afb93835522432e95bec9313fb6cb6701f2c19b35b602555bc1800`。
-  在 peridot OS4.0.3.0.XNPCNXM 临时启动成功，加载器版本及空列表查询通过。
+  在 peridot OS4.0.3.0.XNPCNXM 上，C2 临时启动及正式写入 `boot_a` 后的正常启动均通过。
+  正式启动后，分区回读 SHA-256 与本机重打包的镜像一致，Root 可用，SELinux 为 Enforcing，
+  netd 正常运行，KPM 0.14.0 加载器版本及空列表查询通过。
   第三方模块加载及长期稳定性待验证。新构建需按各自哈希重新验证。
 - **SUSFS 不能隐藏 root 管理器包名**；银行/游戏/反作弊有自己的风控；
 - **Play Integrity 不过**：见“刷入方式 → 注意事项”；

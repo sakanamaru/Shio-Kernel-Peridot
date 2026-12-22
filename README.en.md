@@ -174,8 +174,10 @@ Release policy:
 
 - **Experimental KPM**: The original `639c35c` KPM artifact caused an FPAC panic in
   `tcp_init_sock`. Do not boot it directly. The locally corrected C2 Image with
-  the original PAC instructions restored booted on peridot OS4.0.3.0.XNPCNXM.
-  Loader queries passed with zero modules. See the Chinese README for the tested
+  the original PAC instructions restored booted both temporarily and after flashing
+  `boot_a` on peridot OS4.0.3.0.XNPCNXM. Partition readback matched the repacked
+  image. Root, enforcing SELinux, netd and KPM 0.14.0 loader queries passed
+  with zero modules. See the Chinese README for the tested
   hash. New builds and third-party modules require separate validation.
 - **SUSFS cannot hide the root manager package name**; banks, games, and anti-cheat systems have their own risk controls.
 - **Play Integrity fails**: see "Flashing → Notes".
