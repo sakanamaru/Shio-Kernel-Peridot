@@ -3,10 +3,13 @@
 All notable changes to this repository. Since 2026-11-07 release tags are
 unique per run: `Flavenz-<YYYYMMDD>-<flavor>-<repo-short-sha>-g<ack-short-sha>-r<run>`
 (older releases used `Flavenz-YYYYMMDD` / `Flavenz-YYYYMMDD-afdo`).
-See [Releases](https://github.com/sakanamaru/Flavenz-Kernel-SukiSU-Peridot/releases).
+See [Releases](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases).
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2026-12-22 · KPM C2](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261222-kpm-c2-6.1.157)
+
+- Boot-tested on Redmi Turbo 3 running OS4.0.3.0.XNPCNXM. Verified the flashed
+  partition by readback and queried KPM 0.14.0 with zero modules loaded.
 
 - Restore original PAC entry instructions after patching. Reject any other
   changes to the original kernel body. This fixes the observed netd FPAC panic

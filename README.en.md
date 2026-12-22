@@ -4,7 +4,9 @@
 
 **for Redmi Turbo 3 / POCO F6 (peridot)**
 
-**OS4 · Linux 6.1.157 · SukiSU-Nova + SUSFS**
+**OS4 · Linux 6.1.157 · SukiSU-Nova + SUSFS · KPM 0.14.0**
+
+[Download KPM C2](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/download/Shio-20261222-kpm-c2-6.1.157/Peridot-Kernel-ACK-SukiSU-Nova-KPM-C2-6.1.157-20261222.zip) · [Release notes](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261222-kpm-c2-6.1.157) · [Previous release without KPM](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261218-ack-full-6.1.157-g82d904c-r28)
 
 [![License](https://img.shields.io/badge/License-GPL--2.0-blue.svg)](LICENSE)
 [![Kernel](https://img.shields.io/badge/Kernel-6.1.157-0b7285.svg)](https://android.googlesource.com/kernel/common)
@@ -41,7 +43,7 @@ It is built from the Android Common Kernel using the official OS4.0.3 stock kern
 - **Traceable build**: fixed input commits and SHA256 hashes; CI generates `PROVENANCE.txt`
 - **GPL compliance**: the zip and release include `LICENSE`, `PROVENANCE.txt`, and `SOURCE-OFFER.txt`
 
-KPM is opt-in through the artifact-only `kpm_experiment` workflow input.
+The December 22 C2 release includes KPM. The default CI build keeps KPM off. Enable `kpm_experiment` to build comparison Images.
 
 ## Version
 
@@ -53,12 +55,15 @@ KPM is opt-in through the artifact-only `kpm_experiment` workflow input.
 | Kernel | ACK 6.1.157 |
 | Root | SukiSU-Nova builtin `4bec532` (UAPI 6) |
 | SUSFS | v2.3.0 with local correctness fixes |
-| Release | [`Shio-20261218-ack-full-6.1.157-g82d904c-r28`](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261218-ack-full-6.1.157-g82d904c-r28) |
+| KPM | 0.14.0 · C2 |
+| Release | [`Shio-20261222-kpm-c2-6.1.157`](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261222-kpm-c2-6.1.157) |
 
 ## Download and verification
 
+Extract `Image` from the C2 ZIP for the boot repack procedure below. Both the original failed build and C2 display `639c35c` in `uname`. Verify the extracted Image by SHA-256.
+
 ```text
-https://github.com/sakanamaru/Shio-Kernel-Peridot/releases
+d55a5244b6afb93835522432e95bec9313fb6cb6701f2c19b35b602555bc1800
 ```
 
 Each published release includes:
@@ -138,8 +143,10 @@ Recommended flow:
 
 ```bash
 adb shell uname -a
-adb shell su -c 'zcat /proc/config.gz | grep -E "CONFIG_LOCALVERSION|CONFIG_KSU|CONFIG_KSU_SUSFS"'
+adb shell su -c 'zcat /proc/config.gz' | grep -E '^CONFIG_(LOCALVERSION|KSU|KSU_SUSFS|KPM)='
 adb shell su -c 'ksud --version'
+adb shell su -c '/data/adb/ksud kpm version'
+adb shell su -c '/data/adb/ksud kpm num'
 adb shell su -c 'lsmod | wc -l'
 adb shell getenforce
 ```
@@ -150,8 +157,11 @@ Expected:
 6.1.157-shio-...-g14047afecd8b-...
 CONFIG_KSU=y
 CONFIG_KSU_SUSFS=y
+CONFIG_KPM=y
 Enforcing
 ```
+
+On C2 the loader reports `3584` (0.14.0). A count of `0` is expected with no modules loaded.
 
 ## Build and provenance
 

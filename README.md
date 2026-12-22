@@ -4,7 +4,9 @@
 
 **for Redmi Turbo 3 / POCO F6 (peridot)**
 
-**OS4 · Linux 6.1.157 · SukiSU-Nova + SUSFS**
+**OS4 · Linux 6.1.157 · SukiSU-Nova + SUSFS · KPM 0.14.0**
+
+[下载 KPM C2](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/download/Shio-20261222-kpm-c2-6.1.157/Peridot-Kernel-ACK-SukiSU-Nova-KPM-C2-6.1.157-20261222.zip) · [发布说明](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261222-kpm-c2-6.1.157) · [上一版（无 KPM）](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261218-ack-full-6.1.157-g82d904c-r28)
 
 [![License](https://img.shields.io/badge/License-GPL--2.0-blue.svg)](LICENSE)
 [![Kernel](https://img.shields.io/badge/Kernel-6.1.157-0b7285.svg)](https://android.googlesource.com/kernel/common)
@@ -40,7 +42,7 @@ Shio Kernel 是为 **Redmi Turbo 3 / POCO F6（peridot）** 编译的 Android GK
 - **可追溯构建**：输入 commit + sha256 固定，CI 生成 `PROVENANCE.txt`
 - **GPL 合规**：zip 与 release 包含 `LICENSE`、`PROVENANCE.txt`、`SOURCE-OFFER.txt`
 
-默认发布版关闭 KPM。实验构建见下文。
+12 月 22 日发布的 C2 包已集成 KPM。自行构建时，CI 默认关闭 KPM，勾选 `kpm_experiment` 可生成对照镜像。
 
 ## 版本
 
@@ -52,12 +54,15 @@ Shio Kernel 是为 **Redmi Turbo 3 / POCO F6（peridot）** 编译的 Android GK
 | Kernel | ACK 6.1.157 |
 | Root | SukiSU-Nova builtin `4bec532`（UAPI 6） |
 | SUSFS | v2.3.0 |
-| Release | [`Shio-20261218-ack-full-6.1.157-g82d904c-r28`](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261218-ack-full-6.1.157-g82d904c-r28) |
+| KPM | 0.14.0 · C2 |
+| Release | [`Shio-20261222-kpm-c2-6.1.157`](https://github.com/sakanamaru/Shio-Kernel-Peridot/releases/tag/Shio-20261222-kpm-c2-6.1.157) |
 
 ## 下载与校验
 
+从 C2 压缩包提取根目录的 `Image`，按下文说明重打包。旧故障版与 C2 的内核版本字符串均含 `639c35c`，请用以下 SHA-256 核对提取出的 `Image`。
+
 ```text
-https://github.com/sakanamaru/Shio-Kernel-Peridot/releases
+d55a5244b6afb93835522432e95bec9313fb6cb6701f2c19b35b602555bc1800
 ```
 
 每次 release 发布后会附带：
@@ -129,8 +134,10 @@ sha256sum -c SHA256SUMS.txt
 
 ```bash
 adb shell uname -a
-adb shell su -c 'zcat /proc/config.gz | grep -E "CONFIG_LOCALVERSION|CONFIG_KSU|CONFIG_KSU_SUSFS"'
+adb shell su -c 'zcat /proc/config.gz' | grep -E '^CONFIG_(LOCALVERSION|KSU|KSU_SUSFS|KPM)='
 adb shell su -c 'ksud --version'
+adb shell su -c '/data/adb/ksud kpm version'
+adb shell su -c '/data/adb/ksud kpm num'
 adb shell su -c 'lsmod | wc -l'
 adb shell getenforce
 ```
@@ -141,8 +148,11 @@ adb shell getenforce
 6.1.157-shio-...-g14047afecd8b-...
 CONFIG_KSU=y
 CONFIG_KSU_SUSFS=y
+CONFIG_KPM=y
 Enforcing
 ```
+
+C2 加载器版本返回 `3584`（0.14.0）。未加载模块时，模块数量应为 `0`。
 
 ## 构建与可追溯
 
